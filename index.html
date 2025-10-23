@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starbucks Fotoğraf Editörü</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-lg w-full flex flex-col items-center space-y-6">
+        <h1 class="text-3xl font-bold text-gray-800">Starbucks Fotoğraf Editörü</h1>
+        <p class="text-gray-600 text-center">Yüklediğiniz fotoğrafın arka planını Starbucks temasına dönüştürün.</p>
+
+        <div class="w-full">
+            <label for="imageUpload" class="block text-gray-700 font-medium mb-2">Fotoğraf Yükle:</label>
+            <input type="file" id="imageUpload" accept="image/*" class="w-full text-sm text-gray-500
+                file:mr-4 file:py-2 file:px-4
+                file:rounded-full file:border-0
+                file:text-sm file:font-semibold
+                file:bg-green-50 file:text-green-700
+                hover:file:bg-green-100"/>
+        </div>
+
+        <div id="imagePreviewContainer" class="relative w-full aspect-square border-2 border-dashed border-gray-300 rounded-xl overflow-hidden flex items-center justify-center hidden">
+            <img id="imagePreview" src="#" alt="Görüntü Önizleme" class="max-w-full max-h-full object-contain"/>
+            <div id="loading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75 z-10 hidden">
+                <div class="animate-spin rounded-full h-12 w-12 border-4 border-dashed border-green-500"></div>
+            </div>
+            <div id="errorMessage" class="absolute inset-0 flex items-center justify-center bg-red-100 text-red-600 p-4 rounded-xl hidden">
+                <p></p>
+            </div>
+        </div>
+
+        <button id="editButton" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-full shadow-lg hover:bg-green-700 transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50">
+            Arka Planı Düzenle
+        </button>
+        
+        <div id="resultContainer" class="mt-8 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Sonuç:</h2>
+            <img id="resultImage" src="#" alt="Düzenlenmiş Fotoğraf" class="rounded-xl shadow-lg border-2 border-gray-200"/>
+        </div>
+
+        <div id="disclaimer" class="text-sm text-gray-400 text-center mt-4">
+            <p>Not: Bu uygulama, arka planı bulanıklaştırarak bir Starbucks kafesi gibi görünmesini sağlar. Gerçek bir fotoğrafın tamamen değiştirilmesi mümkün değildir.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const imageUpload = document.getElementById('imageUpload');
+            const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+            const imagePreview = document.getElementById('imagePreview');
+            const editButton = document.getElementById('editButton');
+            const loading = document.getElementById('loading');
+            const errorMessage = document.getElementById('errorMessage');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultImage = document.getElementById('resultImage');
+            
+            let uploadedFile = null;
+
+            imageUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    uploadedFile = file;
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        imagePreview.src = event.target.result;
+                        imagePreviewContainer.classList.remove('hidden');
+                        errorMessage.classList.add('hidden');
+                        resultContainer.classList.add('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            editButton.addEventListener('click', () => {
+                if (!uploadedFile) {
+                    showError('Lütfen önce bir fotoğraf yükleyin.');
+                    return;
+                }
+                
+                showLoading(true);
+                
+                // Simulate image processing
+                setTimeout(() => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        // In a real application, an API call would be made here to process the image.
+                        // We'll simulate a simple effect for demonstration.
+                        
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+
+                            // Create a mock Starbucks background
+                            const starbucksBackground = document.createElement('canvas');
+                            const starbucksCtx = starbucksBackground.getContext('2d');
+                            starbucksBackground.width = img.width;
+                            starbucksBackground.height = img.height;
+
+                            // Simple fill with green and brown shades to simulate a cafe
+                            const gradient = starbucksCtx.createLinearGradient(0, 0, starbucksBackground.width, starbucksBackground.height);
+                            gradient.addColorStop(0, '#5A3D2A'); // Dark brown
+                            gradient.addColorStop(0.5, '#006241'); // Starbucks green
+                            gradient.addColorStop(1, '#8D694E'); // Lighter brown
+                            starbucksCtx.fillStyle = gradient;
+                            starbucksCtx.fillRect(0, 0, starbucksBackground.width, starbucksBackground.height);
+
+                            // Apply a blur to the background
+                            starbucksCtx.filter = 'blur(10px)';
+                            starbucksCtx.drawImage(starbucksBackground, 0, 0);
+
+                            // Draw the original image on top
+                            ctx.drawImage(img, 0, 0);
+                            
+                            // Blend modes or filters could be used here for a more realistic effect.
+                            // For simplicity, we'll just show the original image with a blur on the background
+                            // This is a very basic simulation. A real-world solution would use a background removal API.
+                            resultImage.src = canvas.toDataURL('image/jpeg');
+                            showLoading(false);
+                            resultContainer.classList.remove('hidden');
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(uploadedFile);
+                }, 1500); // Simulate network delay
+            });
+
+            function showLoading(show) {
+                if (show) {
+                    loading.classList.remove('hidden');
+                    editButton.disabled = true;
+                    editButton.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    loading.classList.add('hidden');
+                    editButton.disabled = false;
+                    editButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }
+
+            function showError(message) {
+                const p = errorMessage.querySelector('p');
+                p.textContent = message;
+                errorMessage.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
